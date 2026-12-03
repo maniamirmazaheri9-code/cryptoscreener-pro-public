@@ -1,0 +1,13 @@
+node_modules
+.next
+.git
+.gitignore
+coverage
+.env
+.env.*
+*.log
+prisma/*.db
+prisma/*.db-journal
+Dockerfile
+.dockerignore
+README.md

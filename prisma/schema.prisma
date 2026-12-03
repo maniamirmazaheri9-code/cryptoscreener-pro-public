@@ -1,0 +1,51 @@
+// CryptoScreener Pro — Prisma schema
+//
+// Development uses SQLite (zero setup). For production, change `provider` to
+// "postgresql" and set DATABASE_URL accordingly; nothing else in the app
+// depends on the engine.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  name      String?
+  image     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  watchlist   WatchlistItem[]
+  preferences Preferences?
+}
+
+model WatchlistItem {
+  id        String   @id @default(cuid())
+  userId    String
+  coinId    String
+  symbol    String?
+  name      String?
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, coinId])
+  @@index([userId])
+}
+
+/// Preferences are stored as a JSON string so the schema stays portable across
+/// SQLite and PostgreSQL without provider-specific JSON column types.
+model Preferences {
+  id        String   @id @default(cuid())
+  userId    String   @unique
+  data      String
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
