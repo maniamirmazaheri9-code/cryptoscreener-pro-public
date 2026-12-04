@@ -1,0 +1,33 @@
+name: CI
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: file:./dev.db
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install
+        run: npm install --no-audit --no-fund
+      - name: Prisma generate
+        run: npx prisma generate
+      - name: Typecheck
+        if: always()
+        run: npm run typecheck
+      - name: Test
+        if: always()
+        run: npm run test
+      - name: Lint
+        if: always()
+        run: npm run lint
+      - name: Build
+        if: always()
+        run: npm run build
