@@ -75,8 +75,8 @@ export function rankUniverse(
     const baseA = a.coin.score ?? -1;
     const baseB = b.coin.score ?? -1;
     if (baseB !== baseA) return baseB - baseA;
-    const capA = a.coin.marketCap ?? -1;
-    const capB = b.coin.marketCap ?? -1;
+    const capA = a.coin.coin.marketCap ?? -1;
+    const capB = b.coin.coin.marketCap ?? -1;
     if (capB !== capA) return capB - capA;
     return a.coin.coin.id.localeCompare(b.coin.coin.id);
   });

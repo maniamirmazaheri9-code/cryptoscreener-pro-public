@@ -202,6 +202,7 @@ export async function getWhaleTrades(query: WhaleTradesQuery): Promise<{
 }
 
 export async function getWhaleTradesCached(query: WhaleTradesQuery): Promise<WhaleTradesResult> {
+  const minUsd = query.minUsd ?? env.binance.whaleTradeMinUsd;
   const outcome = await withCache<WhaleTradesResult>({
     key: `whales:${query.pair}:${query.coinId ?? 'none'}:${minUsd}`,
     ttlSeconds: env.cache.exchangeTtlSeconds,
