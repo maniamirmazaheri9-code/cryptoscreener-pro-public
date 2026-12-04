@@ -416,9 +416,10 @@ export function CoinDetailClient({ coinId }: { coinId: string }) {
       />
 
       <p className="px-1 text-[10px] leading-relaxed text-muted-foreground">
-        Figures on this page come from CoinGecko (market data and history) and Binance public spot
-        endpoints (whale trades, net taker flow, heatmap inputs). Nothing is simulated. Analytical
-        screening only — not investment advice.
+        Figures on this page come from CoinGecko (market data and history), Binance public spot
+        endpoints (whale trades and, without a CoinGlass key, flow and heatmap inputs) and, when
+        configured, CoinGlass API v4 (net flow and liquidation model). Nothing is simulated.
+        Analytical screening only — not investment advice.
       </p>
     </div>
   );

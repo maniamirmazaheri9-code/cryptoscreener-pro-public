@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { signIn, signOut } from 'next-auth/react';
+import { signOut } from 'next-auth/react';
 import { Activity, LogOut, Shield, User } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -17,7 +17,7 @@ const NAV = [
 
 export function SiteHeader() {
   const pathname = usePathname();
-  const { status, user, googleEnabled } = useAuth();
+  const { status, user, authEnabled } = useAuth();
 
   return (
     <header className="sticky top-0 z-40 border-b border-border/70 bg-background/85 backdrop-blur supports-[backdrop-filter]:bg-background/70">
@@ -57,13 +57,13 @@ export function SiteHeader() {
               </>
             ) : null}
 
-            {status === 'unauthenticated' && googleEnabled ? (
-              <Button size="sm" onClick={() => void signIn('google', { callbackUrl: '/' })}>
-                Sign in with Google
+            {status === 'unauthenticated' && authEnabled ? (
+              <Button asChild size="sm">
+                <Link href="/login">Sign in</Link>
               </Button>
             ) : null}
 
-            {status === 'unauthenticated' && !googleEnabled ? (
+            {status === 'unauthenticated' && !authEnabled ? (
               <Badge variant="outline" className="gap-1 font-normal" title="Guest mode: watchlists and settings stay in this browser.">
                 <Shield className="h-3 w-3" />
                 Guest mode

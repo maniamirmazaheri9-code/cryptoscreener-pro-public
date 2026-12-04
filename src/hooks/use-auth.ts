@@ -7,14 +7,21 @@ export interface AuthState {
   status: 'loading' | 'authenticated' | 'unauthenticated';
   user: SessionUser | null;
   googleEnabled: boolean;
+  devLoginEnabled: boolean;
+  /** True when any sign-in method is usable (Google OAuth or dev login). */
+  authEnabled: boolean;
   databaseEnabled: boolean;
+  coinglassEnabled: boolean;
 }
 
 const INITIAL: AuthState = {
   status: 'loading',
   user: null,
   googleEnabled: false,
+  devLoginEnabled: false,
+  authEnabled: false,
   databaseEnabled: false,
+  coinglassEnabled: false,
 };
 
 /**
@@ -29,23 +36,34 @@ export function useAuth(): AuthState {
 
     async function load() {
       let googleEnabled = false;
+      let devLoginEnabled = false;
       let databaseEnabled = false;
+      let coinglassEnabled = false;
 
       try {
         const response = await fetch('/api/health', { headers: { accept: 'application/json' } });
         if (response.ok) {
           const payload = (await response.json()) as {
-            features?: { googleAuth?: boolean; database?: boolean };
+            features?: {
+              googleAuth?: boolean;
+              devLogin?: boolean;
+              database?: boolean;
+              coinglass?: boolean;
+            };
           };
           googleEnabled = Boolean(payload?.features?.googleAuth);
+          devLoginEnabled = Boolean(payload?.features?.devLogin);
           databaseEnabled = Boolean(payload?.features?.database);
+          coinglassEnabled = Boolean(payload?.features?.coinglass);
         }
       } catch {
         // Guest mode is still fully usable.
       }
 
+      const authEnabled = googleEnabled || devLoginEnabled;
       let user: SessionUser | null = null;
-      if (googleEnabled) {
+
+      if (authEnabled) {
         try {
           const response = await fetch('/api/auth/session', {
             headers: { accept: 'application/json' },
@@ -72,7 +90,10 @@ export function useAuth(): AuthState {
         status: user ? 'authenticated' : 'unauthenticated',
         user,
         googleEnabled,
+        devLoginEnabled,
+        authEnabled,
         databaseEnabled,
+        coinglassEnabled,
       });
     }
 

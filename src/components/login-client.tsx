@@ -1,17 +1,44 @@
 'use client';
 
 import Link from 'next/link';
+import { useState, type FormEvent } from 'react';
 import { LogIn, Shield, UserCircle2 } from 'lucide-react';
 import { signIn, signOut } from 'next-auth/react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import { Input } from '@/components/ui/input';
 import { useAuth } from '@/hooks/use-auth';
 import { useWatchlist } from '@/hooks/use-watchlist';
 
 export function LoginClient() {
-  const { status, user, googleEnabled, databaseEnabled } = useAuth();
+  const { status, user, googleEnabled, devLoginEnabled, databaseEnabled } = useAuth();
   const watchlist = useWatchlist();
+  const [email, setEmail] = useState('');
+  const [devBusy, setDevBusy] = useState(false);
+  const [devError, setDevError] = useState<string | null>(null);
+
+  async function handleDevSignIn(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setDevError(null);
+    setDevBusy(true);
+    try {
+      // `redirect: false` keeps the flow on the current origin, so it works on
+      // any preview host without depending on NEXTAUTH_URL being set.
+      const result = await signIn('dev-login', { email, redirect: false });
+      if (!result || result.error) {
+        setDevError('That email address was rejected. Check the format and try again.');
+        return;
+      }
+      window.location.assign('/');
+    } catch {
+      setDevError(
+        'Sign-in failed. The server needs a NEXTAUTH_SECRET before any session can be created.',
+      );
+    } finally {
+      setDevBusy(false);
+    }
+  }
 
   return (
     <div className="mx-auto max-w-xl space-y-4">
@@ -86,6 +113,39 @@ export function LoginClient() {
                   </p>
                 </div>
               )}
+
+              {devLoginEnabled ? (
+                <form
+                  onSubmit={handleDevSignIn}
+                  className="space-y-2 rounded-lg border border-dashed border-warn/50 bg-warn/5 p-3"
+                >
+                  <p className="flex items-center gap-1.5 text-xs font-medium">
+                    <Shield className="h-4 w-4 text-warn" />
+                    Development sign-in (email only)
+                  </p>
+                  <p className="text-[10px] leading-relaxed text-muted-foreground">
+                    Enabled by <code className="font-mono">AUTH_DEV_LOGIN=1</code>. There is no
+                    password: anyone who can reach this deployment can sign in with any address, so
+                    keep it off on a public site. It exists so the database-backed watchlist and
+                    preferences can be demonstrated before Google OAuth is configured.
+                  </p>
+                  <div className="flex flex-col gap-2 sm:flex-row">
+                    <Input
+                      type="email"
+                      required
+                      value={email}
+                      onChange={(event) => setEmail(event.target.value)}
+                      placeholder="you@example.com"
+                      aria-label="Email for development sign-in"
+                      autoComplete="email"
+                    />
+                    <Button type="submit" size="sm" disabled={devBusy || email.trim().length === 0}>
+                      {devBusy ? 'Signing in…' : 'Sign in'}
+                    </Button>
+                  </div>
+                  {devError ? <p className="text-[10px] text-bear">{devError}</p> : null}
+                </form>
+              ) : null}
 
               <p className="text-[10px] leading-relaxed text-muted-foreground">
                 Signing in only stores your watchlist and preferences. No trading, wallet or payment

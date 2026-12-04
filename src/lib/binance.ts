@@ -312,6 +312,7 @@ export async function getNetFlow(params: {
           pair: params.pair,
           exchange: EXCHANGE,
           timeframe: params.timeframe,
+          source: 'binance-spot',
           inflowUsd: 0,
           outflowUsd: 0,
           netUsd: 0,
@@ -347,6 +348,7 @@ export async function getNetFlow(params: {
         pair: params.pair,
         exchange: EXCHANGE,
         timeframe: params.timeframe,
+        source: 'binance-spot',
         inflowUsd: round(inflow, 2),
         outflowUsd: round(outflow, 2),
         netUsd: round(inflow - outflow, 2),
@@ -367,6 +369,7 @@ export async function getNetFlow(params: {
         pair: params.pair,
         exchange: EXCHANGE,
         timeframe: params.timeframe,
+        source: 'binance-spot',
         inflowUsd: 0,
         outflowUsd: 0,
         netUsd: 0,
@@ -405,6 +408,10 @@ export const LIQUIDATION_METHOD =
 
 export const LIQUIDATION_DISCLAIMER =
   'Estimated only. Exchange liquidation engines, cross-margin offsets, open interest and actual position entry prices are not observable here, so no level shown is a confirmed order book fact.';
+
+/** Provider metadata carried on every heatmap payload, whatever the source. */
+export const LIQUIDATION_PROVIDER = 'Binance';
+export const LIQUIDATION_MODEL = 'binance-volume-estimate' as const;
 
 /** Builds estimated liquidation clusters from real OHLCV buckets. */
 export function buildLiquidationLevels(
@@ -501,6 +508,9 @@ export async function getLiquidationHeatmap(params: {
     baseSymbol: params.pair.replace(/USDT$/, ''),
     pair: params.pair,
     exchange: EXCHANGE,
+    provider: LIQUIDATION_PROVIDER,
+    model: LIQUIDATION_MODEL,
+    providerNote: null as string | null,
     method: LIQUIDATION_METHOD,
     disclaimer: LIQUIDATION_DISCLAIMER,
     updatedAt: new Date().toISOString(),
@@ -609,6 +619,7 @@ export function unavailableNetFlow(
     pair: pair ?? '',
     exchange: EXCHANGE,
     timeframe,
+    source: 'binance-spot',
     inflowUsd: 0,
     outflowUsd: 0,
     netUsd: 0,
@@ -631,6 +642,9 @@ export function unavailableHeatmap(
     baseSymbol: pair ? pair.replace(/USDT$/, '') : '',
     pair: pair ?? '',
     exchange: EXCHANGE,
+    provider: LIQUIDATION_PROVIDER,
+    model: LIQUIDATION_MODEL,
+    providerNote: null,
     currentPrice: null,
     levels: [],
     priceBuckets: [],

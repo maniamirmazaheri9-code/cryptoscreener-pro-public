@@ -32,7 +32,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               CryptoScreener Pro is not an investment adviser and does not provide financial advice.
               Scores, strategy selections, AI commentary and liquidation estimates are descriptive
               statistics of historical data, not forecasts or guarantees. Market data comes from
-              CoinGecko, and exchange-level feeds from Binance public endpoints; when a provider does
+              CoinGecko, exchange-level feeds from Binance public endpoints, and — when an API key is
+              configured — net flow and the liquidation model from CoinGlass. When a provider does
               not return a value the app says so instead of inventing one.
             </p>
           </div>

@@ -1,14 +1,12 @@
 import type { NextRequest } from 'next/server';
 import { z } from 'zod';
 import {
-  binancePairFor,
-  getLiquidationHeatmapCached,
-  getNetFlowCached,
-  getWhaleTradesCached,
-  unavailableHeatmap,
-  unavailableNetFlow,
-  unavailableWhaleTrades,
-} from '@/lib/binance';
+  describeHeatmapProvider,
+  describeNetFlowProvider,
+  resolveHeatmap,
+  resolveNetFlow,
+} from '@/lib/advanced';
+import { binancePairFor, getWhaleTradesCached, unavailableWhaleTrades } from '@/lib/binance';
 import { buildApiMeta, errorResponse, jsonError, jsonOk } from '@/lib/api-helpers';
 import { computeIndicators } from '@/lib/indicators';
 import { findScoredCoin, getCoinHistory, type HistoryBundle } from '@/lib/market-service';
@@ -96,17 +94,11 @@ export async function GET(request: NextRequest, context: { params: { id: string 
       : `No Binance USDT spot pair is derivable from the symbol "${coin.symbol.toUpperCase()}", so exchange-level data is unavailable for this coin.`;
 
     const [netFlow, whaleTrades, liquidation] = await Promise.all([
-      pair
-        ? getNetFlowCached({ pair, coinId: coin.id, timeframe: '24h' })
-        : Promise.resolve(
-            unavailableNetFlow(null, coin.id, '24h', noPairReason ?? 'Unavailable.'),
-          ),
+      resolveNetFlow({ pair, symbol: coin.symbol, coinId: coin.id, timeframe: '24h' }),
       pair
         ? getWhaleTradesCached({ pair, coinId: coin.id })
         : Promise.resolve(unavailableWhaleTrades(null, coin.id, noPairReason ?? 'Unavailable.')),
-      pair
-        ? getLiquidationHeatmapCached({ pair, coinId: coin.id })
-        : Promise.resolve(unavailableHeatmap(null, coin.id, noPairReason ?? 'Unavailable.')),
+      resolveHeatmap({ pair, symbol: coin.symbol, coinId: coin.id }),
     ]);
 
     const customWeights: Partial<Weights> = {};
@@ -142,7 +134,12 @@ export async function GET(request: NextRequest, context: { params: { id: string 
       },
       meta: buildApiMeta({
         cache: snapshot.cache,
-        provider: snapshot.provider,
+        provider: [
+          snapshot.provider,
+          describeNetFlowProvider([netFlow]),
+          describeHeatmapProvider(liquidation),
+          'binance:aggTrades',
+        ].join(' + '),
         warnings,
         generatedAt: snapshot.generatedAt,
       }),

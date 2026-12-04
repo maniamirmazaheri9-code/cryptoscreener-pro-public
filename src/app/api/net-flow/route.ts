@@ -1,11 +1,7 @@
 import type { NextRequest } from 'next/server';
 import { z } from 'zod';
-import {
-  binancePairFor,
-  getNetFlowCached,
-  MAJOR_SYMBOLS,
-  unavailableNetFlow,
-} from '@/lib/binance';
+import { describeNetFlowProvider, resolveNetFlow } from '@/lib/advanced';
+import { binancePairFor, MAJOR_SYMBOLS } from '@/lib/binance';
 import { buildApiMeta, errorResponse, jsonError, jsonOk, parseList } from '@/lib/api-helpers';
 import { getMarketSnapshot } from '@/lib/market-service';
 import { netFlowDataSchema } from '@/lib/types';
@@ -57,18 +53,14 @@ export async function GET(request: NextRequest) {
     }
 
     const items = await Promise.all(
-      targets.map(async (target) => {
-        const pair = binancePairFor(target.symbol);
-        if (!pair) {
-          return unavailableNetFlow(
-            null,
-            target.coin?.id ?? null,
-            timeframe,
-            `No Binance USDT spot pair exists for "${target.symbol}", so net flow is unavailable.`,
-          );
-        }
-        return getNetFlowCached({ pair, coinId: target.coin?.id ?? null, timeframe });
-      }),
+      targets.map((target) =>
+        resolveNetFlow({
+          pair: binancePairFor(target.symbol),
+          symbol: target.symbol,
+          coinId: target.coin?.id ?? null,
+          timeframe,
+        }),
+      ),
     );
 
     const available = items.filter((item) => item.available);
@@ -83,7 +75,7 @@ export async function GET(request: NextRequest) {
       data: { timeframe, items, totals, updatedAt: new Date().toISOString() },
       meta: buildApiMeta({
         cache: snapshot.cache,
-        provider: `${snapshot.provider} + binance:klines`,
+        provider: `${snapshot.provider} + ${describeNetFlowProvider(items)}`,
         warnings: snapshot.warnings,
         generatedAt: snapshot.generatedAt,
       }),

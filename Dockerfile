@@ -25,6 +25,7 @@ RUN npm run build
 FROM base AS runner
 ENV NODE_ENV=production
 ENV PORT=8080
+ENV DATABASE_URL="file:./dev.db"
 WORKDIR /app
 
 COPY --from=builder /app/node_modules ./node_modules
@@ -33,9 +34,12 @@ COPY --from=builder /app/public ./public
 COPY --from=builder /app/prisma ./prisma
 COPY --from=builder /app/package.json ./package.json
 COPY --from=builder /app/next.config.mjs ./next.config.mjs
+COPY docker-entrypoint.sh ./docker-entrypoint.sh
 
 EXPOSE 8080
 
-# The SQLite database is created on boot when it does not exist yet. Any failure
-# here is non-fatal: the app then serves guest mode (localStorage) only.
-CMD ["sh", "-c", "npx prisma migrate deploy >/dev/null 2>&1 || true; npx next start -H 0.0.0.0 -p ${PORT:-8080}"]
+# The entrypoint generates a session secret when none was supplied, enables the
+# email-only development sign-in unless AUTH_DEV_LOGIN says otherwise, applies
+# the SQLite schema (non-fatal) and then starts the server. Any database failure
+# leaves the app in guest mode, which is fully functional.
+CMD ["sh", "docker-entrypoint.sh"]

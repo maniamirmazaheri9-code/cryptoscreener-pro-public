@@ -57,6 +57,7 @@ export function NetFlowOverview() {
   const items = data?.items ?? [];
   const totals = data?.totals ?? null;
   const available = items.filter((item) => item.available);
+  const usesCoinglass = available.some((item) => item.source === 'coinglass-futures');
 
   return (
     <Card>
@@ -65,7 +66,9 @@ export function NetFlowOverview() {
           <div>
             <CardTitle>Net Inflow / Outflow</CardTitle>
             <CardDescription>
-              Taker-buy versus taker-sell pressure from Binance spot candles, per coin.
+              {usesCoinglass
+                ? 'CoinGlass futures net flow (taker buy minus taker sell) across Binance, Bybit and OKX, per coin.'
+                : 'Taker-buy versus taker-sell pressure from Binance spot candles, per coin.'}
             </CardDescription>
           </div>
           <div className="flex items-center gap-1 rounded-lg bg-muted p-0.5">
@@ -177,13 +180,16 @@ export function NetFlowOverview() {
 }
 
 export function NetFlowCard({ netFlow }: { netFlow: NetFlowResult }) {
+  const description =
+    netFlow.source === 'coinglass-futures'
+      ? `CoinGlass futures taker flow (Binance, Bybit, OKX) · ${netFlow.timeframe} window`
+      : `Binance spot taker flow · ${netFlow.timeframe} window`;
+
   return (
     <Card>
       <CardHeader>
         <CardTitle>Net Inflow / Outflow</CardTitle>
-        <CardDescription>
-          {netFlow.exchange} spot taker flow · {netFlow.timeframe} window
-        </CardDescription>
+        <CardDescription>{description}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">
         {!netFlow.available ? (

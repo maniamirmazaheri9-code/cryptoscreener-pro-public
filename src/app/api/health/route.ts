@@ -1,7 +1,14 @@
 import { NextResponse } from 'next/server';
 import { NO_STORE_HEADERS } from '@/lib/api-helpers';
 import { isDatabaseAvailable } from '@/lib/db';
-import { env, hasCoingeckoKey, isGoogleAuthConfigured, isLlmConfigured } from '@/lib/env';
+import {
+  env,
+  hasCoingeckoKey,
+  hasCoinglassKey,
+  isDevLoginEnabled,
+  isGoogleAuthConfigured,
+  isLlmConfigured,
+} from '@/lib/env';
 import { METHODOLOGY_VERSION } from '@/lib/scoring';
 import { healthResponseSchema, type HealthResponse } from '@/lib/types';
 
@@ -20,10 +27,12 @@ export async function GET() {
     uptimeSeconds: Math.round((Date.now() - startedAt) / 1000),
     features: {
       googleAuth: isGoogleAuthConfigured,
+      devLogin: isDevLoginEnabled,
       database,
       llm: isLlmConfigured,
       coingeckoKey: hasCoingeckoKey,
       binancePublic: true,
+      coinglass: hasCoinglassKey,
     },
     config: {
       cacheTtlSeconds: env.cache.marketTtlSeconds,

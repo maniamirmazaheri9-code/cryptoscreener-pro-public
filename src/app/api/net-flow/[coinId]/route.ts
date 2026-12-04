@@ -1,6 +1,7 @@
 import type { NextRequest } from 'next/server';
 import { z } from 'zod';
-import { binancePairFor, getNetFlowCached, unavailableNetFlow } from '@/lib/binance';
+import { describeNetFlowProvider, resolveNetFlow } from '@/lib/advanced';
+import { binancePairFor } from '@/lib/binance';
 import { buildApiMeta, errorResponse, jsonError, jsonOk } from '@/lib/api-helpers';
 import { findScoredCoin } from '@/lib/market-service';
 import { netFlowResultSchema } from '@/lib/types';
@@ -51,19 +52,16 @@ export async function GET(request: NextRequest, context: { params: { coinId: str
     }
 
     const coin = found.scored.coin;
-    const pair = binancePairFor(coin.symbol);
-    const netFlow = pair
-      ? await getNetFlowCached({ pair, coinId: coin.id, timeframe })
-      : unavailableNetFlow(
-          null,
-          coin.id,
-          timeframe,
-          `No Binance USDT spot pair is derivable from "${coin.symbol.toUpperCase()}", so net flow is unavailable for this coin.`,
-        );
+    const netFlow = await resolveNetFlow({
+      pair: binancePairFor(coin.symbol),
+      symbol: coin.symbol,
+      coinId: coin.id,
+      timeframe,
+    });
 
     const meta: ApiMeta = buildApiMeta({
       cache: found.snapshot.cache,
-      provider: `${found.snapshot.provider} + binance:klines`,
+      provider: `${found.snapshot.provider} + ${describeNetFlowProvider([netFlow])}`,
       warnings: found.snapshot.warnings,
       generatedAt: found.snapshot.generatedAt,
     });

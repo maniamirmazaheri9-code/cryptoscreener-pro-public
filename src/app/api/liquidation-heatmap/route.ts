@@ -1,14 +1,10 @@
 import type { NextRequest } from 'next/server';
-import {
-  binancePairFor,
-  getLiquidationHeatmapCached,
-  MAJOR_SYMBOLS,
-  unavailableHeatmap,
-} from '@/lib/binance';
+import { describeHeatmapProvider, resolveHeatmap } from '@/lib/advanced';
+import { binancePairFor, MAJOR_SYMBOLS } from '@/lib/binance';
 import { buildApiMeta, errorResponse, jsonOk } from '@/lib/api-helpers';
 import { getMarketSnapshot } from '@/lib/market-service';
 import { liquidationHeatmapDataSchema } from '@/lib/types';
-import type { Coin, LiquidationHeatmap, LiquidationHeatmapResponse } from '@/lib/types';
+import type { Coin, LiquidationHeatmapResponse } from '@/lib/types';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -25,18 +21,13 @@ export async function GET(request: NextRequest) {
       null;
 
     const baseSymbol = coin ? coin.symbol.toUpperCase() : upper;
-    const pair = binancePairFor(baseSymbol);
-
-    let heatmap: LiquidationHeatmap;
-    if (pair) {
-      heatmap = await getLiquidationHeatmapCached({ pair, coinId: coin?.id ?? null });
-    } else {
-      heatmap = unavailableHeatmap(
-        null,
-        coin?.id ?? null,
-        `No Binance USDT spot pair exists for "${baseSymbol}", so a liquidation estimate cannot be derived.`,
-      );
-    }
+    // CoinGlass Model 1 when it is configured and available, otherwise the
+    // clearly labelled estimate derived from real Binance traded volume.
+    const heatmap = await resolveHeatmap({
+      pair: binancePairFor(baseSymbol),
+      symbol: baseSymbol,
+      coinId: coin?.id ?? null,
+    });
 
     const majors = MAJOR_SYMBOLS.map((symbol) => {
       const match = snapshot.coins.find((entry) => entry.symbol.toUpperCase() === symbol);
@@ -49,7 +40,7 @@ export async function GET(request: NextRequest) {
       data: { default: heatmap, majors },
       meta: buildApiMeta({
         cache: snapshot.cache,
-        provider: `${snapshot.provider} + binance:klines`,
+        provider: `${snapshot.provider} + ${describeHeatmapProvider(heatmap)}`,
         warnings: snapshot.warnings,
         generatedAt: snapshot.generatedAt,
       }),

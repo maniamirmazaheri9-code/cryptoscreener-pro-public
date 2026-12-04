@@ -24,6 +24,7 @@ export function LiquidationHeatmapPanel({
 
   const heatmap = data?.default ?? null;
   const majors = data?.majors ?? [];
+  const isCoinglass = heatmap?.model === 'coinglass-model1';
 
   const levels = useMemo(() => {
     if (!heatmap) return [];
@@ -37,13 +38,14 @@ export function LiquidationHeatmapPanel({
           <div>
             <CardTitle className="flex items-center gap-2">
               Liquidation Heatmap
-              <Badge variant="warn" className="font-normal">
-                Estimated
+              <Badge variant={isCoinglass ? 'default' : 'warn'} className="font-normal">
+                {isCoinglass ? `${heatmap?.provider ?? 'CoinGlass'} Model 1` : 'Estimated'}
               </Badge>
             </CardTitle>
             <CardDescription>
-              Trade-volume implied liquidation clusters from {heatmap?.exchange ?? 'Binance'} 1h
-              candles (7 days) — not exchange order-book data.
+              {isCoinglass
+                ? `Liquidation model clusters near the mark price, aggregated by ${heatmap?.provider ?? 'CoinGlass'} — a model output, not exchange order-book data.`
+                : `Trade-volume implied liquidation clusters from ${heatmap?.exchange ?? 'Binance'} 1h candles (7 days) — not exchange order-book data.`}
             </CardDescription>
           </div>
           {heatmap?.currentPrice ? (
@@ -112,7 +114,7 @@ export function LiquidationHeatmapPanel({
                       {formatUsd(level.price)}
                     </span>
                     <span className="w-10 shrink-0 font-mono text-[10px] text-muted-foreground">
-                      {level.leverage}x
+                      {level.leverage > 0 ? `${level.leverage}x` : 'agg'}
                     </span>
                     <div className="relative h-3 flex-1 overflow-hidden rounded-sm bg-muted/50">
                       <div
@@ -145,6 +147,12 @@ export function LiquidationHeatmapPanel({
                 {formatCompactUsd(
                   heatmap.priceBuckets.reduce((sum, bucket) => sum + bucket.volumeUsd, 0),
                 )}
+              </p>
+            ) : null}
+
+            {heatmap.providerNote ? (
+              <p className="rounded-md border border-warn/30 bg-warn/5 p-2 text-[10px] leading-relaxed text-muted-foreground">
+                {heatmap.providerNote}
               </p>
             ) : null}
 

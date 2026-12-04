@@ -277,6 +277,14 @@ export type WhaleTradesResult = z.infer<typeof whaleTradesResultSchema>;
 export const netFlowTimeframeSchema = z.enum(['1h', '4h', '24h', '7d']);
 export type NetFlowTimeframe = z.infer<typeof netFlowTimeframeSchema>;
 
+/**
+ * Where a flow reading came from: Binance spot taker volume (the keyless
+ * default) or CoinGlass futures net flow aggregated over Binance, Bybit and
+ * OKX. The two are different measurements and are labelled separately in the UI.
+ */
+export const netFlowSourceSchema = z.enum(['binance-spot', 'coinglass-futures']);
+export type NetFlowSource = z.infer<typeof netFlowSourceSchema>;
+
 export const netFlowPointSchema = z.object({
   t: z.number(),
   net: z.number(),
@@ -290,6 +298,7 @@ export const netFlowResultSchema = z.object({
   pair: z.string(),
   exchange: z.string(),
   timeframe: netFlowTimeframeSchema,
+  source: netFlowSourceSchema,
   inflowUsd: z.number(),
   outflowUsd: z.number(),
   netUsd: z.number(),
@@ -312,6 +321,14 @@ export const liquidationLevelSchema = z.object({
 });
 export type LiquidationLevel = z.infer<typeof liquidationLevelSchema>;
 
+/**
+ * `coinglass-model1` is CoinGlass's own liquidation model (requires their
+ * Professional plan). `binance-volume-estimate` is this app's clearly labelled
+ * estimate derived from real Binance traded volume and leverage assumptions.
+ */
+export const liquidationModelSchema = z.enum(['coinglass-model1', 'binance-volume-estimate']);
+export type LiquidationModel = z.infer<typeof liquidationModelSchema>;
+
 export const liquidationHeatmapSchema = z.object({
   available: z.boolean(),
   reason: z.string().nullable(),
@@ -319,6 +336,11 @@ export const liquidationHeatmapSchema = z.object({
   baseSymbol: z.string(),
   pair: z.string(),
   exchange: z.string(),
+  /** Human-readable provider, e.g. `CoinGlass` or `Binance`. */
+  provider: z.string(),
+  model: liquidationModelSchema,
+  /** Explains why this model was used — never hidden from the reader. */
+  providerNote: z.string().nullable(),
   currentPrice: z.number().nullable(),
   levels: z.array(liquidationLevelSchema),
   priceBuckets: z.array(z.object({ price: z.number(), volumeUsd: z.number() })),
@@ -505,10 +527,12 @@ export interface HealthResponse {
   uptimeSeconds: number;
   features: {
     googleAuth: boolean;
+    devLogin: boolean;
     database: boolean;
     llm: boolean;
     coingeckoKey: boolean;
     binancePublic: boolean;
+    coinglass: boolean;
   };
   config: {
     cacheTtlSeconds: number;
@@ -623,10 +647,12 @@ export const healthResponseSchema = z.object({
   uptimeSeconds: z.number().nonnegative(),
   features: z.object({
     googleAuth: z.boolean(),
+    devLogin: z.boolean(),
     database: z.boolean(),
     llm: z.boolean(),
     coingeckoKey: z.boolean(),
     binancePublic: z.boolean(),
+    coinglass: z.boolean(),
   }),
   config: z.object({
     cacheTtlSeconds: z.number().positive(),

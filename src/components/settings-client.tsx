@@ -49,7 +49,7 @@ const STRATEGY_OPTIONS: { id: StrategyId; name: string; description: string; ver
 
 export function SettingsClient() {
   const { preferences, update, reset, storage, ready } = usePreferences();
-  const { status, user, googleEnabled } = useAuth();
+  const { status, user, googleEnabled, devLoginEnabled, coinglassEnabled } = useAuth();
   const watchlist = useWatchlist();
 
   const weightTotal = WEIGHT_KEYS.reduce((sum, key) => sum + preferences.customWeights[key], 0);
@@ -314,6 +314,22 @@ export function SettingsClient() {
             <span className="text-muted-foreground">Google sign-in</span>
             <span className={cn('font-medium', googleEnabled ? 'text-bull' : 'text-muted-foreground')}>
               {googleEnabled ? 'Configured' : 'Not configured on this deployment'}
+            </span>
+          </div>
+          <div className="flex items-center justify-between rounded-lg border border-border p-2">
+            <span className="text-muted-foreground">Development sign-in</span>
+            <span
+              className={cn('font-medium', devLoginEnabled ? 'text-warn' : 'text-muted-foreground')}
+            >
+              {devLoginEnabled ? 'Enabled (email only, no password)' : 'Off'}
+            </span>
+          </div>
+          <div className="flex items-center justify-between rounded-lg border border-border p-2">
+            <span className="text-muted-foreground">CoinGlass net flow &amp; heatmap</span>
+            <span
+              className={cn('font-medium', coinglassEnabled ? 'text-bull' : 'text-muted-foreground')}
+            >
+              {coinglassEnabled ? 'Configured' : 'Not configured (Binance public data)'}
             </span>
           </div>
 

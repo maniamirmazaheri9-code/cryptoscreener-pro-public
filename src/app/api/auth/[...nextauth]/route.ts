@@ -1,6 +1,6 @@
 import NextAuth from 'next-auth';
 import { NextResponse } from 'next/server';
-import { authOptions, isGoogleAuthConfigured } from '@/lib/auth';
+import { authOptions, isAuthConfigured } from '@/lib/auth';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -11,7 +11,7 @@ type RouteContext = { params: { nextauth: string[] } };
 type NextAuthHandler = (request: Request, context: unknown) => Promise<Response>;
 
 async function route(request: Request, context: RouteContext): Promise<Response> {
-  if (!isGoogleAuthConfigured) {
+  if (!isAuthConfigured) {
     const action = context.params.nextauth?.[0] ?? '';
     // Guests must be able to ask "is anybody signed in?" without an error.
     if (action === 'session') {
@@ -24,7 +24,7 @@ async function route(request: Request, context: RouteContext): Promise<Response>
       {
         error: {
           message:
-            'Google sign-in is not configured on this deployment. Set GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, NEXTAUTH_SECRET and NEXTAUTH_URL to enable it. Guest mode is fully functional.',
+            'Sign-in is not configured on this deployment. Set GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, NEXTAUTH_SECRET and NEXTAUTH_URL for Google, or AUTH_DEV_LOGIN=1 (with NEXTAUTH_SECRET) for the email-only development sign-in. Guest mode is fully functional.',
           code: 'auth_not_configured',
         },
       },
